@@ -33,7 +33,7 @@ async function sheets() {
 
 async function readRows() {
   const api = await sheets();
-  const result = await api.spreadsheets.values.get({ spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID!, range: `${SHEET}!A:H` });
+  const result = await api.spreadsheets.values.get({ spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID!, range: `${SHEET}!A1:H` });
   return result.data.values || [];
 }
 
@@ -103,7 +103,7 @@ async function generate(chatId: number, topic: string) {
   const prompt = `Create one medically accurate high-yield NEET-PG clinical vignette MCQ about "${topic}". Return only JSON with these string fields: subject, question, optA, optB, optC, optD, answer (one letter A-D), explanation. Include four plausible choices and a concise explanation.`;
   const values = parseQuestion(await gemini(prompt), topic);
   const api = await sheets();
-  const result = await api.spreadsheets.values.append({ spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID!, range: `${SHEET}!A:H`, valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS", requestBody: { values: [values] } });
+  const result = await api.spreadsheets.values.append({ spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID!, range: `${SHEET}!A1:H`, valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS", requestBody: { values: [values] } });
   const rowNumber = Number(result.data.updates?.updatedRange?.match(/![A-Z]+(\d+)/)?.[1]);
   if (!rowNumber) throw new Error("Question saved, but its row number could not be read.");
   const row: Row = { subject: String(values[0]), question: String(values[1]), a: String(values[2]), b: String(values[3]), c: String(values[4]), d: String(values[5]), answer: String(values[6]), explanation: String(values[7]) };
