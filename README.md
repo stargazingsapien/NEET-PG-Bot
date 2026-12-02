@@ -1,0 +1,100 @@
+# NEET-PG Telegram Quiz Bot
+
+A private Telegram study bot with a React/Vite landing page, Vercel serverless webhook, Google Sheets question bank, and Gemini generated questions and explanations. Firebase is not needed.
+
+## What it does
+
+- `/quiz` picks a random question from the `MCQs` sheet; `/quiz Medicine` filters by subject.
+- Answer buttons show the saved explanation and offer AI rule-outs and a next question.
+- `/ai Cardiology` creates an MCQ and appends it to the same sheet.
+- `/ask <question>` sends a concise study question to Gemini.
+- Telegram account IDs are allowlisted so the bot stays private.
+
+## 1. Prepare Google Sheets access
+
+Create a Google spreadsheet with a worksheet named `MCQs`. Put these exact headers in row 1:
+
+`Subject | Question | OptionA | OptionB | OptionC | OptionD | Answer | Explanation`
+
+The repository does **not** include MedMCQA data. Download/prepare it from the Kaggle dataset in Colab as `ready_for_sheets.csv` (the hand-off's Colab script is the preparation step), then run the importer below. The importer validates the schema and answers, preserves the header, and refuses to run if the tab already has question rows.
+
+In Google Cloud Console, enable the Google Sheets API and create a service account. Share the spreadsheet with the service account email as an **Editor**. Keep the service account private key for the Vercel environment variable. The spreadsheet ID is the text between `/d/` and `/edit` in its URL.
+
+## 2. Import the prepared question bank
+
+Install dependencies and make a local `.env` from `.env.example`. Fill in the Google service account email, private key, spreadsheet ID, and sheet name. Then run:
+
+```sh
+npm install
+npm run import:mcqs -- path/to/ready_for_sheets.csv
+```
+
+PowerShell example:
+
+```powershell
+npm install
+npm run import:mcqs -- .\ready_for_sheets.csv
+```
+
+The spreadsheet must already exist, the `MCQs` tab must have only the expected header row, and the service account must have Editor access. The import writes the header and all CSV rows to the tab. `.env` is git-ignored.
+
+## 3. Create credentials
+
+- Use [@BotFather](https://t.me/BotFather) to create a Telegram bot and copy its token.
+- Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey). The default model is `gemini-2.5-flash`; check current model access and quotas for your account.
+- Find your numeric Telegram user ID with a trusted ID lookup bot. Put only your own ID(s) in `TELEGRAM_ALLOWED_USER_IDS`, comma-separated.
+- Generate a random webhook secret (1–256 characters; Telegram accepts letters, digits, `_`, and `-`). Use the same value in Vercel and when registering the webhook.
+
+## 4. Run locally
+
+Install Node.js 20 or newer, then:
+
+```sh
+npm install
+npm run dev
+```
+
+Vite serves the React landing page. Telegram's public webhook cannot reach a local Vite server directly; deploy the API to Vercel to use the bot.
+
+## 5. Deploy to Vercel
+
+Import this repository as a Vercel project. Add the following **server-side** environment variables to the project (Development/Preview/Production as appropriate), then redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | Token from BotFather |
+| `TELEGRAM_WEBHOOK_SECRET` | Random webhook secret |
+| `TELEGRAM_ALLOWED_USER_IDS` | Your Telegram numeric ID(s), comma-separated |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Service account email shared on the sheet |
+| `GOOGLE_PRIVATE_KEY` | Service account private key; preserve newlines or use `\n` between lines |
+| `GOOGLE_SPREADSHEET_ID` | ID copied from the spreadsheet URL |
+| `GOOGLE_SHEET_NAME` | `MCQs` (optional; this is the default) |
+| `GEMINI_API_KEY` | Google AI Studio API key |
+| `GEMINI_MODEL` | `gemini-2.5-flash` (optional; default can be changed) |
+
+Never prefix secrets with `VITE_`: that would expose them in the browser bundle. The React page is a setup landing page; the study interaction happens in Telegram.
+
+## 6. Register the Telegram webhook
+
+After deploying, run from a terminal with the BotFather token set in that terminal's environment:
+
+```sh
+TELEGRAM_BOT_TOKEN="your-token" node scripts/set-webhook.mjs https://your-project.vercel.app YOUR_WEBHOOK_SECRET
+```
+
+PowerShell equivalent:
+
+```powershell
+$env:TELEGRAM_BOT_TOKEN = "your-token"
+node scripts/set-webhook.mjs https://your-project.vercel.app YOUR_WEBHOOK_SECRET
+Remove-Item Env:TELEGRAM_BOT_TOKEN
+```
+
+Use the exact same secret as `TELEGRAM_WEBHOOK_SECRET`. Telegram should report `Webhook registered`. Then open the bot and send `/start`.
+
+## Routes and implementation
+
+- `GET /api/health` reports whether each required integration is configured (it never returns secret values).
+- `POST /api/telegram` validates Telegram's webhook secret header, checks the user allowlist, handles commands and callbacks.
+- The sheet must have the eight columns above. Answers must be `A`, `B`, `C`, or `D`.
+- No database beyond Google Sheets is required. Vercel Hobby and AI API availability/quotas are subject to provider limits and can change.
