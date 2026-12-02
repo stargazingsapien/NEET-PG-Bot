@@ -8,7 +8,7 @@ A private Telegram study bot with a React/Vite landing page, Vercel serverless w
 - Answer buttons show the saved explanation and offer AI rule-outs and a next question.
 - `/ai Cardiology` creates an MCQ and appends it to the same sheet.
 - `/ask <question>` sends a concise study question to Gemini.
-- Telegram account IDs are allowlisted so the bot stays private.
+- Access can be public, or restricted to a comma-separated list of Telegram IDs.
 
 ## 1. Prepare Google Sheets access
 
@@ -42,7 +42,7 @@ The spreadsheet must already exist, the `MCQs` tab must have only the expected h
 
 - Use [@BotFather](https://t.me/BotFather) to create a Telegram bot and copy its token.
 - Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey). The default model is `gemini-2.5-flash`; check current model access and quotas for your account.
-- Find your numeric Telegram user ID with a trusted ID lookup bot. Put only your own ID(s) in `TELEGRAM_ALLOWED_USER_IDS`, comma-separated.
+- For a private bot, find the allowed users' numeric Telegram IDs with a trusted ID lookup bot and put them in `TELEGRAM_ALLOWED_USER_IDS`, comma-separated. Leave it empty to allow any Telegram user.
 - Generate a random webhook secret (1–256 characters; Telegram accepts letters, digits, `_`, and `-`). Use the same value in Vercel and when registering the webhook.
 
 ## 4. Run locally
@@ -64,7 +64,7 @@ Import this repository as a Vercel project. Add the following **server-side** en
 | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | Token from BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | Random webhook secret |
-| `TELEGRAM_ALLOWED_USER_IDS` | Your Telegram numeric ID(s), comma-separated |
+| `TELEGRAM_ALLOWED_USER_IDS` | Optional: comma-separated numeric IDs to restrict access; leave empty for a public bot |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Service account email shared on the sheet |
 | `GOOGLE_PRIVATE_KEY` | Service account private key; preserve newlines or use `\n` between lines |
 | `GOOGLE_SPREADSHEET_ID` | ID copied from the spreadsheet URL |
@@ -73,6 +73,8 @@ Import this repository as a Vercel project. Add the following **server-side** en
 | `GEMINI_MODEL` | `gemini-2.5-flash` (optional; default can be changed) |
 
 Never prefix secrets with `VITE_`: that would expose them in the browser bundle. The React page is a setup landing page; the study interaction happens in Telegram.
+
+To make the bot public, remove or clear `TELEGRAM_ALLOWED_USER_IDS` in Vercel and redeploy. With IDs configured, only those accounts can use it. Public users can also call `/ai` and `/ask`, which consume your Gemini API quota.
 
 ## 6. Register the Telegram webhook
 
@@ -95,6 +97,6 @@ Use the exact same secret as `TELEGRAM_WEBHOOK_SECRET`. Telegram should report `
 ## Routes and implementation
 
 - `GET /api/health` reports whether each required integration is configured (it never returns secret values).
-- `POST /api/telegram` validates Telegram's webhook secret header, checks the user allowlist, handles commands and callbacks.
+- `POST /api/telegram` validates Telegram's webhook secret header, optionally checks the user allowlist, and handles commands and callbacks.
 - The sheet must have the eight columns above. Answers must be `A`, `B`, `C`, or `D`.
 - No database beyond Google Sheets is required. Vercel Hobby and AI API availability/quotas are subject to provider limits and can change.

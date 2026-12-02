@@ -19,7 +19,8 @@ function assertConfig(...names: string[]) {
 
 function allowed(userId?: number) {
   const ids = (process.env.TELEGRAM_ALLOWED_USER_IDS || "").split(",").map((id) => id.trim()).filter(Boolean);
-  return userId !== undefined && ids.length > 0 && ids.includes(String(userId));
+  if (userId === undefined) return false;
+  return ids.length === 0 || ids.includes(String(userId));
 }
 
 async function sheets() {
