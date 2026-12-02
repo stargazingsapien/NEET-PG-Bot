@@ -44,8 +44,9 @@ const auth = new google.auth.JWT({
 const api = google.sheets({ version: "v4", auth });
 const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID;
 const sheetName = process.env.GOOGLE_SHEET_NAME || "MCQs";
+const sheetRange = `'${sheetName.replace(/'/g, "''")}'`;
 
-const existing = await api.spreadsheets.values.get({ spreadsheetId, range: `${sheetName}!A1:H` });
+const existing = await api.spreadsheets.values.get({ spreadsheetId, range: sheetRange });
 const existingRows = existing.data.values || [];
 if (existingRows.length > 1 && existingRows.slice(1).some((row) => row.some((cell) => String(cell).trim()))) {
   throw new Error(`The ${sheetName} tab already has question rows. Import into an empty tab to avoid overwriting or duplicating data.`);
