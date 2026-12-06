@@ -40,6 +40,16 @@ npm run import:mcqs -- .\ready_for_sheets.csv
 
 The spreadsheet must already exist, the `MCQs` tab must have only the expected header row, and the service account must have Editor access. The import writes the header and all CSV rows to the tab. `.env` is git-ignored.
 
+## Fill missing explanations
+
+After adding the spreadsheet service-account settings and a fresh Gemini API key to your ignored local `.env` file, run:
+
+```sh
+npm run fill:explanations
+```
+
+The script processes blank explanations in batches, writes only to empty Explanation cells, and leaves rows flagged by Gemini as possible answer/option mismatches blank for review. It can be rerun safely to continue filling remaining rows. Do not commit `.env` or share API keys in chat.
+
 ## 3. Create credentials
 
 - Use [@BotFather](https://t.me/BotFather) to create a Telegram bot and copy its token.
