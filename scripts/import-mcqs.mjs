@@ -30,6 +30,8 @@ const rows = records.slice(1).map((record, index) => {
   if (record.length !== 8) throw new Error(`CSV row ${index + 2} has ${record.length} fields; expected 8.`);
   const row = record.map((value) => String(value).trim());
   if (row.slice(1, 6).some((value) => !value)) throw new Error(`CSV row ${index + 2} is missing a question or option.`);
+  const normalizedOptions = row.slice(2, 6).map((option) => option.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
+  if (new Set(normalizedOptions).size !== 4) throw new Error(`CSV row ${index + 2} has duplicate answer choices.`);
   const answer = row[6].toUpperCase();
   if (!["A", "B", "C", "D"].includes(answer)) throw new Error(`CSV row ${index + 2} has invalid answer "${row[6]}".`);
   row[6] = answer;

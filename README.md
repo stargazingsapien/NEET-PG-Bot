@@ -4,8 +4,10 @@ A private Telegram study bot with a React/Vite landing page, Vercel serverless w
 
 ## What it does
 
-- `/quiz` picks a random question from the `MCQs` sheet; `/quiz Medicine` filters by subject.
-- Answer buttons show the saved explanation and offer AI rule-outs and a next question.
+- `/quiz` starts a continuous random quiz from the `MCQs` sheet; `/quiz Medicine` keeps the quiz in that subject.
+- After each answer, the bot shows the saved explanation and sends the next question. Use `/stop` or the **Stop quiz** button to end the session.
+- Quiz session state is stored in a `QuizSessions` tab, which the bot creates automatically in the same spreadsheet.
+- AI-generated MCQs are checked for four non-empty, distinct options and a valid answer letter before being saved.
 - `/ai Cardiology` creates an MCQ and appends it to the same sheet.
 - `/ask <question>` sends a concise study question to Gemini.
 - Access can be public, or restricted to a comma-separated list of Telegram IDs.
@@ -69,6 +71,7 @@ Import this repository as a Vercel project. Add the following **server-side** en
 | `GOOGLE_PRIVATE_KEY` | Service account private key; preserve newlines or use `\n` between lines |
 | `GOOGLE_SPREADSHEET_ID` | ID copied from the spreadsheet URL |
 | `GOOGLE_SHEET_NAME` | `MCQs` (optional; this is the default) |
+| `GOOGLE_SESSION_SHEET_NAME` | `QuizSessions` (optional; the bot creates this tab to store active quiz mode and subject) |
 | `GEMINI_API_KEY` | Google AI Studio API key |
 | `GEMINI_MODEL` | `gemini-2.5-flash` (optional; default can be changed) |
 
@@ -99,4 +102,6 @@ Use the exact same secret as `TELEGRAM_WEBHOOK_SECRET`. Telegram should report `
 - `GET /api/health` reports whether each required integration is configured (it never returns secret values).
 - `POST /api/telegram` validates Telegram's webhook secret header, optionally checks the user allowlist, and handles commands and callbacks.
 - The sheet must have the eight columns above. Answers must be `A`, `B`, `C`, or `D`.
+- Continuous quiz sessions are stored by chat, so `/quiz Medicine` continues to use Medicine until `/stop` is received.
+- Static checks can catch missing or duplicated options and invalid answer labels. Semantic mismatches in existing medical questions need a content review; the bot does not silently rewrite clinical material.
 - No database beyond Google Sheets is required. Vercel Hobby and AI API availability/quotas are subject to provider limits and can change.
