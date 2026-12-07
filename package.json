@@ -1,0 +1,29 @@
+{
+  "name": "neet-pg-telegram-bot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "import:mcqs": "node scripts/import-mcqs.mjs",
+    "fill:explanations": "node scripts/fill-missing-explanations.mjs",
+    "audit:options": "node scripts/audit-mcq-options.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "csv-parse": "^5.6.0",
+    "dotenv": "^16.4.7",
+    "googleapis": "^144.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vercel/node": "^3.2.29",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.6.3",
+    "vite": "^6.0.1"
+  }
+}
